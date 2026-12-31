@@ -13,7 +13,10 @@ Copy-Item .env.example .env
 python app.py
 ```
 
-Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `backend/.env`.
+Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `backend/.env`. The backend
+accepts `SUPABASE_SERVICE_ROLE_KEY` as an alternative name. Keep this key only
+on the backend; the publishable key cannot create or edit events in the
+deployed database.
 
 The API runs at `http://127.0.0.1:5000`.
 
@@ -67,12 +70,13 @@ registration state.
 
 ### Atomic registration setup
 
-Registration capacity checks require the PostgreSQL function and unique index
-in `backend/migrations/20261231_register_for_event.sql`. Apply this migration
-in the Supabase SQL Editor before using registration. It uses the existing
-`events(id, capacity, status)` and `registrations(id, event_id, user_id)`
-columns. Registration lists refresh every 15 seconds and when the window gets
-focus.
+Event creation, editing, and registration capacity checks require the event
+columns, PostgreSQL function, and unique index in
+`backend/migrations/20261231_register_for_event.sql`. Apply this migration in
+the Supabase SQL Editor before using those features. It extends the existing
+`events(id, title, capacity, status, organizer_id)` and
+`registrations(id, event_id, user_id)` tables. Registration lists refresh every
+15 seconds and when the window gets focus.
 
 ## Vercel deployment
 
@@ -104,7 +108,8 @@ This repository includes `render.yaml`. In Render:
 
 1. Create a Blueprint or Web Service.
 2. Set the repository root to `CampusConnect`.
-3. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` as environment variables.
+3. Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` as environment variables. Keep
+   the secret key on Render; do not add it to Vercel or any `VITE_` variable.
 4. Use `backend` as the root directory.
 5. Use `pip install -r requirements.txt` as the build command.
 6. Use `gunicorn app:app` as the start command.

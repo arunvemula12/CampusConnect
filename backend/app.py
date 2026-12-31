@@ -9,10 +9,19 @@ load_dotenv()
 app = Flask(__name__)
 CORS(app)
 
-supabase: Client = create_client(
-    os.environ["SUPABASE_URL"],
-    os.environ["SUPABASE_PUBLISHABLE_KEY"],
+supabase_key = (
+    os.environ.get("SUPABASE_SECRET_KEY")
+    or os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+    or os.environ["SUPABASE_PUBLISHABLE_KEY"]
 )
+supabase: Client = create_client(os.environ["SUPABASE_URL"], supabase_key)
+
+
+def api_error_response(error):
+    message = str(error)
+    if 'permission denied for table' in message.lower() or '42501' in message:
+        return jsonify({"error": "Supabase is blocking this write. Add SUPABASE_SECRET_KEY to the Render environment, then redeploy the API."}), 503
+    return jsonify({"error": message}), 500
 
 EVENT_FIELDS = {
     'title': ('name', 'title'),
@@ -94,13 +103,13 @@ def get_events():
                 event['_warnings'] = ['Some event details could not be saved because the database is missing fields: ' + ', '.join(omitted_fields) + '. Apply the event schema migration in backend/migrations/20261231_register_for_event.sql.']
             return jsonify(event), 201
         except Exception as error:
-            return jsonify({"error": str(error)}), 500
+            return api_error_response(error)
 
     try:
         response = supabase.table('events').select('*').execute()
         return jsonify(response.data), 200
     except Exception as error:
-        return jsonify({"error": str(error)}), 500
+        return api_error_response(error)
 
 
 @app.route('/api/events/<event_id>', methods=['GET', 'PATCH', 'DELETE', 'OPTIONS'])
@@ -128,7 +137,7 @@ def get_event(event_id):
                 return jsonify({"error": "Event not found"}), 404
             return jsonify(response.data[0]), 200
         except Exception as error:
-            return jsonify({"error": str(error)}), 500
+            return api_error_response(error)
 
     if request.method == 'DELETE':
         try:
@@ -137,7 +146,7 @@ def get_event(event_id):
             supabase.table('events').delete().eq('id', event_id).execute()
             return jsonify({"ok": True}), 200
         except Exception as error:
-            return jsonify({"error": str(error)}), 500
+            return api_error_response(error)
 
     try:
         response = supabase.table('events').select('*').eq('id', event_id).limit(1).execute()
@@ -145,7 +154,7 @@ def get_event(event_id):
             return jsonify({"error": "Event not found"}), 404
         return jsonify(response.data[0]), 200
     except Exception as error:
-        return jsonify({"error": str(error)}), 500
+        return api_error_response(error)
 
 
 @app.route('/api/registrations', methods=['POST', 'OPTIONS'])
@@ -202,7 +211,7 @@ def delete_registration(registration_id):
             return jsonify({"error": "Registration not found"}), 404
         return jsonify({"ok": True}), 200
     except Exception as error:
-        return jsonify({"error": str(error)}), 500
+        return api_error_response(error)
 
 
 @app.route('/api/me/registrations', methods=['GET', 'OPTIONS'])
@@ -225,7 +234,7 @@ def get_my_registrations():
         )
         return jsonify(response.data), 200
     except Exception as error:
-        return jsonify({"error": str(error)}), 500
+        return api_error_response(error)
 
 
 @app.route('/api/events/<event_id>/registrations', methods=['GET', 'OPTIONS'])

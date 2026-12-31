@@ -17,7 +17,7 @@ create unique index if not exists registrations_event_user_unique
 create or replace function public.register_for_event(p_user_id uuid, p_event_id uuid)
 returns jsonb
 language plpgsql
-security invoker
+security definer
 set search_path = public
 as $$
 declare
