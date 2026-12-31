@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Compass, Download, Edit3, Filter, GraduationCap, LayoutDashboard, MapPin, Plus, Search, Settings2, ShieldCheck, Sparkles, TicketCheck, Trash2, Users, X } from 'lucide-react';
 
 const configuredApi = (import.meta.env.VITE_API_URL || '').trim().replace(/\/$/, '');
-const API = configuredApi || (import.meta.env.DEV ? 'http://127.0.0.1:5000/api' : '');
+const apiBase = (value) => value && !value.endsWith('/api') ? `${value}/api` : value;
+const API = apiBase(configuredApi) || (import.meta.env.DEV ? 'http://127.0.0.1:5000/api' : '');
 const categories = ['Technology', 'Cultural', 'Career', 'Design', 'Sports', 'Sustainability'];
 const blank = { title: '', category: 'Technology', description: '', event_date: '', registration_deadline: '', start_time: '', end_time: '', location: '', capacity: '', banner_url: '' };
 const uid = (event) => String(event.id);
@@ -35,7 +36,6 @@ const errText = (e) => e?.message || 'Something went wrong. Please try again.';
 
 async function request(path, options = {}) {
   if (!API) throw new Error('VITE_API_URL is not configured. Set it to your Render API URL ending in /api, then redeploy the frontend.');
-  if (!API.endsWith('/api')) throw new Error('VITE_API_URL must end in /api (for example https://your-service.onrender.com/api).');
   if (window.location.protocol === 'https:' && !API.startsWith('https://')) throw new Error('The deployed frontend requires an HTTPS API URL.');
   const response = await fetch(`${API}${path}`, { ...options, signal: options.signal || AbortSignal.timeout(12000), headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...(options.headers || {}) } });
   const body = response.status === 204 ? null : await response.json().catch(() => ({}));

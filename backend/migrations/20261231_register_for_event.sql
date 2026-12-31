@@ -34,3 +34,5 @@ begin
 end;
 $$;
 grant execute on function public.register_for_event(uuid, uuid) to anon, authenticated;
+
+notify pgrst, 'reload schema';

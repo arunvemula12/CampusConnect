@@ -91,7 +91,7 @@ client-side paths. Add this Vercel environment variable for Production and
 Preview, replacing the hostname with the exact Render service URL:
 
 ```text
-VITE_API_URL=https://<render-service>.onrender.com/api
+VITE_API_URL=https://campusconnect-4yu5.onrender.com/api
 ```
 
 The Flask API uses Flask-CORS with wildcard origins and does not enable cookie
