@@ -1,40 +1,28 @@
 import os
 from flask import Flask, jsonify, request
+from flask_cors import CORS
 from supabase import create_client, Client
 from dotenv import load_dotenv
 
 load_dotenv()
 
 app = Flask(__name__)
+CORS(app)
 
 supabase: Client = create_client(
     os.environ["SUPABASE_URL"],
     os.environ["SUPABASE_PUBLISHABLE_KEY"],
 )
 
-@app.after_request
-def add_cors_headers(response):
-    allowed_origins = {
-        origin.strip().rstrip('/')
-        for origin in os.environ.get('FRONTEND_ORIGINS', '').split(',')
-        if origin.strip()
-    }
-    request_origin = request.headers.get('Origin', '').rstrip('/')
-    if allowed_origins:
-        if request_origin in allowed_origins:
-            response.headers["Access-Control-Allow-Origin"] = request.headers['Origin']
-            response.headers.add("Vary", "Origin")
-    else:
-        # Public, unauthenticated API: wildcard CORS is safe when cookies are not used.
-        response.headers["Access-Control-Allow-Origin"] = "*"
-    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
-    response.headers["Access-Control-Allow-Methods"] = "GET, POST, PATCH, DELETE, OPTIONS"
-    return response
-
 
 @app.route('/')
 def index():
-    return jsonify({"status": "CampusConnect API is running"})
+    try:
+        supabase.table('users').select('id').limit(1).execute()
+        return jsonify({"status": "ok", "database": "connected"}), 200
+    except Exception:
+        # Keep credentials and database internals out of the public health response.
+        return jsonify({"status": "error", "database": "unavailable"}), 503
 
 
 @app.route('/api/events', methods=['GET', 'POST', 'OPTIONS'])

@@ -17,13 +17,20 @@ Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `backend/.env`.
 
 The API runs at `http://127.0.0.1:5000`.
 
+`GET /` checks the Supabase `users` table and returns only whether the database
+is reachable. It never returns credentials or user records.
+
 ## Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/api/events` | List events |
+| POST | `/api/events` | Create an event |
 | GET | `/api/events/<event_id>` | Get event details |
+| PATCH | `/api/events/<event_id>` | Update an event or status |
+| DELETE | `/api/events/<event_id>` | Delete an event and its registrations |
 | POST | `/api/registrations` | Create a registration |
+| DELETE | `/api/registrations/<registration_id>?user_id=<user_id>` | Cancel a registration |
 | GET | `/api/me/registrations?user_id=<user_id>` | List one user's registrations |
 | GET | `/api/events/<event_id>/registrations` | List registrations for an event |
 
@@ -87,10 +94,8 @@ Preview, replacing the hostname with the exact Render service URL:
 VITE_API_URL=https://<render-service>.onrender.com/api
 ```
 
-On Render, set `FRONTEND_ORIGINS` to the Vercel production origin, for example
-`https://campusconnect.vercel.app`. Add preview origins as a comma-separated
-list if preview deployments need API access. If `FRONTEND_ORIGINS` is unset,
-the unauthenticated API allows wildcard CORS. Keep Supabase values only on
+The Flask API uses Flask-CORS with wildcard origins and does not enable cookie
+credentials, matching the current no-auth MVP. Keep Supabase values only on
 Render; never add them to `VITE_` variables.
 
 ## Render deployment
