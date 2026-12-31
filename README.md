@@ -38,6 +38,61 @@ Create a registration with:
 
 The API allows cross-origin requests. It has no authentication or authorization.
 
+## Frontend
+
+```powershell
+cd frontend
+npm install
+Copy-Item .env.example .env.local
+npm run dev
+```
+
+In local development the frontend defaults to `http://127.0.0.1:5000/api`.
+For deployment set `VITE_API_URL` to the HTTPS Flask API base ending in `/api`.
+Vite embeds `VITE_` variables in the browser bundle at build time, so set it in
+Vercel and redeploy whenever the URL changes. The frontend has no sign-in flow; use an
+existing user ID with **Use profile** and switch between Student and Organizer.
+Event rows are scoped to `events.organizer_id` for the selected organizer.
+The organizer editor uses the Stitch event fields `name`, `category`,
+`description`, `date`, `deadline`, `startTime`, `endTime`, `location`,
+`capacity`, and `banner`, with `organizer_id` and `status` for ownership and
+registration state.
+
+### Atomic registration setup
+
+Registration capacity checks require the PostgreSQL function and unique index
+in `backend/migrations/20261231_register_for_event.sql`. Apply this migration
+in the Supabase SQL Editor before using registration. It uses the existing
+`events(id, capacity, status)` and `registrations(id, event_id, user_id)`
+columns. Registration lists refresh every 15 seconds and when the window gets
+focus.
+
+## Vercel deployment
+
+The Vite app is in `frontend`. Import the repository into Vercel and set:
+
+| Setting | Value |
+|---|---|
+| Root Directory | `frontend` |
+| Framework Preset | `Vite` |
+| Install Command | `npm install` |
+| Build Command | `npm run build` |
+| Output Directory | `dist` |
+
+`frontend/vercel.json` contains the same build settings and an SPA fallback for
+client-side paths. Add this Vercel environment variable for Production and
+Preview, replacing the hostname with the exact Render service URL:
+
+```text
+VITE_API_URL=https://<render-service>.onrender.com/api
+```
+
+On Render, set `FRONTEND_ORIGINS` to the Vercel production origin, for example
+`https://campusconnect.vercel.app`. Add preview origins as a comma-separated
+list if preview deployments need API access. If `FRONTEND_ORIGINS` is unset,
+the unauthenticated API allows wildcard CORS. Keep Supabase values only on
+Render; never add them to `VITE_` variables.
+
 ## Render deployment
 
 This repository includes `render.yaml`. In Render:
