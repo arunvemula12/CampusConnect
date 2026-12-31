@@ -101,8 +101,8 @@ function App() {
   async function act(key, operation, done) {
     setBusy(key); setError('');
     try {
-      await operation();
-      if (done) setNotice(done);
+      const result = await operation();
+      if (done) setNotice(result?._warnings?.length ? `${done} ${result._warnings.join(' ')}` : done);
       setBusy('');
       void refresh(true);
     } catch (e) {
@@ -120,7 +120,7 @@ function App() {
     if (form.banner_url && !/^https?:\/\//i.test(form.banner_url.trim())) { setError('Enter a banner URL that starts with http:// or https://.'); return; }
     if (form.capacity !== '' && (!Number.isInteger(Number(form.capacity)) || Number(form.capacity) < 1)) { setError('Maximum participants must be a whole number greater than zero.'); return; }
     const payload = { name: cleanTitle, category: form.category, description: form.description.trim(), date: form.event_date || null, deadline: form.registration_deadline || null, startTime: form.start_time || null, endTime: form.end_time || null, location: form.location.trim(), capacity: form.capacity === '' ? null : Number(form.capacity), banner: form.banner_url.trim() || null, organizer_id: userId };
-    await act('save', async () => { await request(editing ? `/events/${encodeURIComponent(editing)}` : '/events', { method: editing ? 'PATCH' : 'POST', body: JSON.stringify(payload) }); setModal(false); }, editing ? 'Event updated.' : 'Event created.');
+    await act('save', async () => { const result = await request(editing ? `/events/${encodeURIComponent(editing)}` : '/events', { method: editing ? 'PATCH' : 'POST', body: JSON.stringify(payload) }); setModal(false); return result; }, editing ? 'Event updated.' : 'Event created.');
   }
   async function loadRoster(eventId) {
     setSelectedEvent(eventId); setRoster([]); setBusy('roster');

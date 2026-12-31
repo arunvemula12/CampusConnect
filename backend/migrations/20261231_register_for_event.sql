@@ -1,6 +1,16 @@
 -- Atomic registration: serializes capacity checks per event and prevents duplicate rows.
 -- This uses the existing events(id, capacity, status) and
 -- registrations(id, event_id, user_id) columns.
+alter table public.events
+  add column if not exists category text,
+  add column if not exists description text,
+  add column if not exists event_date date,
+  add column if not exists deadline date,
+  add column if not exists start_time time,
+  add column if not exists end_time time,
+  add column if not exists location text,
+  add column if not exists banner_url text;
+
 create unique index if not exists registrations_event_user_unique
   on public.registrations (event_id, user_id);
 

@@ -14,6 +14,43 @@ supabase: Client = create_client(
     os.environ["SUPABASE_PUBLISHABLE_KEY"],
 )
 
+EVENT_FIELDS = {
+    'title': ('name', 'title'),
+    'category': ('category',),
+    'description': ('description',),
+    'event_date': ('date', 'event_date'),
+    'deadline': ('deadline', 'registration_deadline'),
+    'start_time': ('startTime', 'start_time'),
+    'end_time': ('endTime', 'end_time'),
+    'location': ('location',),
+    'capacity': ('capacity',),
+    'banner_url': ('banner', 'banner_url'),
+    'organizer_id': ('organizer_id',),
+    'status': ('status',),
+}
+
+
+def event_table_columns():
+    rows = supabase.table('events').select('*').limit(1).execute().data or []
+    if rows:
+        return set(rows[0].keys())
+    # The deployed table can be empty. Its known base schema uses these fields.
+    return {'id', 'title', 'organizer_id', 'capacity', 'status'}
+
+
+def normalize_event_fields(data, columns):
+    normalized = {}
+    omitted = []
+    for column, aliases in EVENT_FIELDS.items():
+        present = next((key for key in aliases if key in data), None)
+        if present is None:
+            continue
+        if column in columns:
+            normalized[column] = data[present]
+        elif present not in ('organizer_id', 'status'):
+            omitted.append(present)
+    return normalized, omitted
+
 
 @app.route('/')
 def index():
@@ -34,6 +71,11 @@ def get_events():
         data = request.get_json(silent=True) or {}
         if not data.get('organizer_id') or not (data.get('name') or data.get('title')):
             return jsonify({"error": "organizer_id and name are required"}), 400
+        try:
+            columns = event_table_columns()
+        except Exception as error:
+            return jsonify({"error": f"Could not inspect the events table: {error}"}), 503
+        data, omitted_fields = normalize_event_fields(data, columns)
         if data.get('capacity') is not None:
             try:
                 capacity = int(data['capacity'])
@@ -47,7 +89,10 @@ def get_events():
         try:
             data.setdefault('status', 'open')
             response = supabase.table('events').insert(data).execute()
-            return jsonify(response.data[0]), 201
+            event = response.data[0]
+            if omitted_fields:
+                event['_warnings'] = ['Some event details could not be saved because the database is missing fields: ' + ', '.join(omitted_fields) + '. Apply the event schema migration in backend/migrations/20261231_register_for_event.sql.']
+            return jsonify(event), 201
         except Exception as error:
             return jsonify({"error": str(error)}), 500
 
@@ -67,6 +112,8 @@ def get_event(event_id):
         data = request.get_json(silent=True) or {}
         data.pop('id', None)
         try:
+            columns = event_table_columns()
+            data, _ = normalize_event_fields(data, columns)
             if data.get('capacity') is not None:
                 registration_count = (
                     supabase.table('registrations')
