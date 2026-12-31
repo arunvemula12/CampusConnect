@@ -15,5 +15,7 @@ htmlcov/
 
 .vscode/
 .idea/
+.agents/
+.copilot/
 .DS_Store
 Thumbs.db
