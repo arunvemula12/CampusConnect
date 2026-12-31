@@ -34,6 +34,16 @@ def get_events():
         data = request.get_json(silent=True) or {}
         if not data.get('organizer_id') or not (data.get('name') or data.get('title')):
             return jsonify({"error": "organizer_id and name are required"}), 400
+        if data.get('capacity') is not None:
+            try:
+                capacity = int(data['capacity'])
+                if capacity < 1 or str(capacity) != str(data['capacity']).strip():
+                    raise ValueError
+                data['capacity'] = capacity
+            except (TypeError, ValueError):
+                return jsonify({"error": "capacity must be a whole number greater than zero"}), 400
+        if data.get('deadline') and data.get('date') and data['deadline'] > data['date']:
+            return jsonify({"error": "Registration deadline must be on or before the event date"}), 400
         try:
             data.setdefault('status', 'open')
             response = supabase.table('events').insert(data).execute()

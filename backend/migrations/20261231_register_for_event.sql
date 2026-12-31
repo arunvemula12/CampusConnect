@@ -21,6 +21,9 @@ begin
   if v_event.status is not null and v_event.status not in ('open', 'active') then
     return jsonb_build_object('code', 'closed', 'error', 'Event is not open for registration');
   end if;
+  if v_event.deadline is not null and v_event.deadline < current_date then
+    return jsonb_build_object('code', 'closed', 'error', 'The registration deadline has passed');
+  end if;
   if exists (select 1 from public.registrations where event_id = p_event_id and user_id = p_user_id) then
     return jsonb_build_object('code', 'duplicate', 'error', 'Already registered');
   end if;
